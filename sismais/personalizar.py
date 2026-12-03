@@ -108,6 +108,17 @@ def main() -> None:
           "    final isIncomingOnly = bind.isIncomingOnly();\n"
           "    if (isIncomingOnly) return const SismaisClienteHome();\n"
           "    return _buildBlock(")
+    # Técnico: painel lateral azul-marinho (mockup). O painel é montado com o tema escuro, o que
+    # deixa os textos claros e troca o logo para a versão de letras brancas (logo_dark.png).
+    troca(home, "        buildLeftPane(context),\n",
+          "        Theme(data: MyTheme.darkTheme,\n"
+          "            child: Builder(builder: (ctx) => buildLeftPane(ctx))),\n")
+    troca(home, "        color: Theme.of(context).colorScheme.background,\n        child: Stack(",
+          "        color: const Color(0xFF10293F),\n        child: Stack(")
+    troca(home, "decoration: const BoxDecoration(color: MyTheme.accent),",
+          "decoration: const BoxDecoration(color: Color(0xFF45E5E5)),")
+    troca(home, "decoration: BoxDecoration(color: MyTheme.accent),",
+          "decoration: BoxDecoration(color: Color(0xFF45E5E5)),")
     # Técnico: sem o convite "configure seu próprio servidor" (aparece porque não há API server).
     troca("flutter/lib/desktop/pages/connection_page.dart",
           "_svcIsUsingPublicServer.value),", "false),")
@@ -127,6 +138,10 @@ def main() -> None:
           '("Control Remote Desktop", "Acessar o computador do cliente"),')
     troca(pt, '("Enter Remote ID", "Informe o ID Remoto"),',
           '("Enter Remote ID", "ID que o cliente passou"),')
+    troca(pt, '("desk_tip", "Seu computador pode ser acessado com este ID e senha."),',
+          '("desk_tip", "Para receber acesso de outro técnico."),')
+    troca(pt, '("empty_recent_tip", "Ops, não há sessões recentes!\\nHora de planejar uma nova."),',
+          '("empty_recent_tip", "Nenhum atendimento recente.\\nOs computadores que você acessar aparecem aqui."),')
 
     # 3. Metadados do exe (Propriedades > Detalhes no Windows). Crédito ao RustDesk mantido.
     rc = "flutter/windows/runner/Runner.rc"
