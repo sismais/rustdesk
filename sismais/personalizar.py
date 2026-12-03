@@ -77,6 +77,14 @@ def main() -> None:
           f'std::wstring app_name = L"{APP_NAME}";')
 
     # 4. Ícones.
+    # Metadados do exe portátil (o que o cliente baixa e vê em Propriedades).
+    pc = "libs/portable/Cargo.toml"
+    troca(pc, 'ProductName = "RustDesk"', f'ProductName = "{APP_NAME}"')
+    troca(pc, 'FileDescription = "RustDesk Remote Desktop"',
+          'FileDescription = "SisHelpDesk - Suporte remoto Sismais"')
+    troca(pc, 'LegalCopyright = "Copyright © 2026 Purslane Tech Pte. Ltd. All rights reserved."',
+          'LegalCopyright = "Baseado no RustDesk (AGPL-3.0) © Purslane Tech Pte. Ltd.; personalização © Sismais"')
+
     ico = ASSETS / "icon.ico"
     for dest in ("res/icon.ico", "res/tray-icon.ico", "flutter/windows/runner/resources/app_icon.ico"):
         shutil.copyfile(ico, ROOT / dest)
