@@ -35,6 +35,11 @@ jobs:
       fail-fast: false
       matrix:
         variante: [cliente, tecnico]
+    env:
+      # Cache do compilador Rust por conteúdo (sccache): o que não mudou vem pronto,
+      # inclusive o núcleo do RustDesk quando só a tela mudou. Sem risco de exe desatualizado.
+      SCCACHE_GHA_ENABLED: "true"
+      RUSTC_WRAPPER: "sccache"
     steps:
       - name: Export GitHub Actions cache environment variables
         uses: actions/github-script@d7906e4ad0b1822421a7e6a35d5ca353c962f410 # v6
@@ -98,6 +103,9 @@ jobs:
           toolchain: ${{ env.SCITER_RUST_VERSION }}
           targets: x86_64-pc-windows-msvc
           components: "rustfmt"
+
+      - name: Setup sccache
+        uses: mozilla-actions/sccache-action@fd02668681acd5f960e1372061bee5e3e987195c # v0.0.11
 
       - uses: Swatinem/rust-cache@e18b497796c12c097a38f9edb9d0641fb99eee32 # v2
         with:

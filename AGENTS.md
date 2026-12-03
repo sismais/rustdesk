@@ -53,7 +53,7 @@ gh workflow run sismais-windows.yml -R sismais/rustdesk --ref sismais
 gh run list -R sismais/rustdesk -L 3
 ```
 
-Leva ~40-60 min e gera as duas variantes em paralelo. Resultado: artefatos
+Leva ~40-60 min sem cache e gera as duas variantes em paralelo. O sccache guarda o Rust compilado por conteúdo: quando só a tela (Dart) muda, o núcleo vem pronto. Junte os ajustes visuais numa compilação só. Resultado: artefatos
 `SisHelpDesk-cliente-windows-x64` e `SisHelpDesk-tecnico-windows-x64` (exe portátil, **sem assinatura**;
 a assinatura é feita no Sismais-HelpDesk). Não cancele um build em andamento sem combinar:
 dispare o novo em paralelo.
