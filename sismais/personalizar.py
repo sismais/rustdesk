@@ -119,6 +119,37 @@ def main() -> None:
           "decoration: const BoxDecoration(color: Color(0xFF45E5E5)),")
     troca(home, "decoration: BoxDecoration(color: MyTheme.accent),",
           "decoration: BoxDecoration(color: Color(0xFF45E5E5)),")
+    # Barra de cima (abas e botões da janela) azul-marinho em todas as janelas, cliente e técnico.
+    tab = "flutter/lib/desktop/widgets/tabbar_widget.dart"
+    troca(tab, "                  child: _buildBar(),\n",
+          "                  child: Container(\n"
+          "                      color: const Color(0xFF10293F), child: _buildBar()),\n")
+    troca(tab, """  static const light = TabbarTheme(
+      selectedTabIconColor: MyTheme.accent,
+      unSelectedTabIconColor: Color.fromARGB(255, 162, 203, 241),
+      selectedTextColor: Colors.black,
+      unSelectedTextColor: Color.fromARGB(255, 112, 112, 112),
+      selectedIconColor: Color.fromARGB(255, 26, 26, 26),
+      unSelectedIconColor: Color.fromARGB(255, 96, 96, 96),
+      dividerColor: Color.fromARGB(255, 238, 238, 238),
+      hoverColor: Colors.white54,
+      closeHoverColor: Colors.white,
+      selectedTabBackgroundColor: Colors.white54);
+""", """  static const light = TabbarTheme(
+      selectedTabIconColor: Color(0xFF45E5E5),
+      unSelectedTabIconColor: Color(0xFF8FA3B5),
+      selectedTextColor: Colors.white,
+      unSelectedTextColor: Color(0xFFB8C6D3),
+      selectedIconColor: Colors.white,
+      unSelectedIconColor: Color(0xFFDDE5EC),
+      dividerColor: Color(0xFF1E3A54),
+      hoverColor: Colors.white24,
+      closeHoverColor: Colors.white,
+      selectedTabBackgroundColor: Colors.white24);
+""")
+    troca(tab, """  static const dark = TabbarTheme(
+      selectedTabIconColor: MyTheme.accent,""", """  static const dark = TabbarTheme(
+      selectedTabIconColor: Color(0xFF45E5E5),""")
     # Técnico: sem o convite "configure seu próprio servidor" (aparece porque não há API server).
     troca("flutter/lib/desktop/pages/connection_page.dart",
           "_svcIsUsingPublicServer.value),", "false),")
