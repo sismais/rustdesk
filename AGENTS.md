@@ -1,3 +1,63 @@
+# Sismais — fork do RustDesk para o SisHelpDesk
+
+Este repositório (`sismais/rustdesk`, público) é o **motor** do SisHelpDesk, o acesso remoto
+do suporte da Sismais: o RustDesk compilado com a identidade Sismais. O **produto** (exe que o
+cliente abre, atualizador, assinatura, publicação, servidor) fica no repositório privado
+`sismais/Sismais-HelpDesk`, que tem a arquitetura completa (`docs/specs/arquitetura.md` §5.1).
+Estado: **em teste desde 2026-12-03**; o produto ainda distribui o RustDesk oficial.
+
+## Regras
+
+- **Branch `sismais`** (padrão), criada sobre a tag `1.4.9`. A `master` é espelho do upstream.
+  Commits direto na `sismais`, no padrão `feat: ...`, `fix: ...`, `docs: ...`.
+- **Não edite código do upstream à mão.** Toda personalização fica em `sismais/personalizar.py`,
+  aplicado no CI antes do build. O script procura trechos exatos e falha se não encontrar: é o
+  aviso de que o upstream mudou e o trecho precisa ser revisto. Assim, trazer versão nova do
+  RustDesk não gera conflito.
+- **Servidor e chave nunca no código**: vêm dos segredos `SISMAIS_SERVER` e `SISMAIS_KEY` do
+  repositório (Settings > Secrets). Os valores ficam no `client/config.psd1` do Sismais-HelpDesk.
+- **Não mexa no protocolo** (`libs/hbb_common/protos`, handshake, criptografia): o exe do fork
+  precisa conectar com o RustDesk oficial 1.4.9 que ainda está em uso.
+- **Licença AGPL-3.0**: o repositório tem que continuar público enquanto o exe modificado for
+  distribuído, e os créditos ao RustDesk ficam (o script os mantém nos metadados do exe).
+- **Versão do RustDesk** é decisão do dono, sempre junto com o Sismais-HelpDesk. Nunca 1.3.x.
+
+## O que o `personalizar.py` muda
+
+| O quê | Onde |
+|------|------|
+| Nome do app `SisHelpDesk` (janela, pasta `%AppData%\SisHelpDesk`, canal interno; não conflita com RustDesk instalado; desliga o aviso de atualização do RustDesk) | `libs/hbb_common/src/config.rs` |
+| Servidor e chave embutidos | `libs/hbb_common/src/config.rs` |
+| Senha de uso único só muda ao fechar e abrir o app (não a cada sessão encerrada/queda); a troca após 10 tentativas erradas continua | `src/server/connection.rs` |
+| Empresa, descrição e produto nos detalhes do exe | `flutter/windows/runner/Runner.rc`, `main.cpp` |
+| Ícones (exe, bandeja, interface) a partir de `sismais/assets/icon.ico` | `res/`, `flutter/assets/`, `flutter/windows/runner/resources/` |
+
+## Compilar
+
+Workflow manual **SisHelpDesk Windows** (`.github/workflows/sismais-windows.yml`), só Windows x64:
+
+```powershell
+gh workflow run sismais-windows.yml -R sismais/rustdesk --ref sismais
+gh run list -R sismais/rustdesk -L 3
+```
+
+Leva ~40-60 min. Resultado: artefato `SisHelpDesk-windows-x64` (exe portátil, **sem assinatura**;
+a assinatura é feita no Sismais-HelpDesk). Não cancele um build em andamento sem combinar:
+dispare o novo em paralelo.
+
+Testar o script sem compilar (desfaça depois com `git checkout -- .` e o mesmo no submódulo):
+
+```bash
+SISMAIS_SERVER=teste.local SISMAIS_KEY=AAAA python sismais/personalizar.py
+```
+
+## Trazer versão nova do RustDesk
+
+Com decisão do dono: `git fetch upstream --tags`, merge da tag nova na `sismais`, ajustar
+`VERSION` no workflow, rodar o build. Trecho que o script não achar, revisar no fonte novo.
+
+---
+
 # RustDesk Guide
 
 ## Project Layout

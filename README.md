@@ -1,3 +1,12 @@
+> [!NOTE]
+> **Fork da Sismais Tecnologia (SisHelpDesk).** Este repositório é o RustDesk com a identidade
+> do SisHelpDesk, o acesso remoto do suporte da Sismais: nome e ícone próprios, servidor da
+> Sismais embutido e senha de uso único que só muda ao reabrir o app. Toda a personalização
+> fica em [`sismais/personalizar.py`](sismais/personalizar.py), aplicada na compilação; o build
+> é o workflow [SisHelpDesk Windows](.github/workflows/sismais-windows.yml). Branch de trabalho:
+> `sismais`. Diretrizes em [`AGENTS.md`](AGENTS.md). Código sob AGPL-3.0, como o original.
+> Projeto original: [rustdesk/rustdesk](https://github.com/rustdesk/rustdesk).
+
 <p align="center">
   <img src="res/logo-header.svg" alt="RustDesk - Your remote desktop"><br>
   <a href="#raw-steps-to-build">Build</a> •
