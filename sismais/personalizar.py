@@ -124,6 +124,10 @@ def main() -> None:
     troca(tab, "                  child: _buildBar(),\n",
           "                  child: Container(\n"
           "                      color: const Color(0xFF10293F), child: _buildBar()),\n")
+    # Sem a linha clara entre a barra e o conteúdo: divisor na mesma cor da barra.
+    troca(tab, "                  const Divider(\n                    height: 1,\n                  ),",
+          "                  const Divider(\n                    height: 1,\n"
+          "                    thickness: 1,\n                    color: Color(0xFF10293F),\n                  ),")
     troca(tab, """  static const light = TabbarTheme(
       selectedTabIconColor: MyTheme.accent,
       unSelectedTabIconColor: Color.fromARGB(255, 162, 203, 241),
@@ -203,6 +207,11 @@ def main() -> None:
 
     # 4. Ícones.
     # Metadados do exe portátil (o que o cliente baixa e vê em Propriedades).
+    # Pasta onde o exe portátil se desempacota: era %LOCALAPPDATA%\rustdesk para todos (oficial,
+    # cliente e técnico). Com um aberto, o outro não sobrescrevia os arquivos em uso e abria o app
+    # errado. Cada variante na sua pasta.
+    troca("libs/portable/src/main.rs", 'const APP_PREFIX: &str = "rustdesk";',
+          f'const APP_PREFIX: &str = "SisHelpDesk-{variante}";')
     pc = "libs/portable/Cargo.toml"
     troca(pc, 'ProductName = "RustDesk"', f'ProductName = "{APP_NAME}"')
     troca(pc, 'FileDescription = "RustDesk Remote Desktop"',
