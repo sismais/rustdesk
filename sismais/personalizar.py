@@ -150,6 +150,19 @@ def main() -> None:
     troca(tab, """  static const dark = TabbarTheme(
       selectedTabIconColor: MyTheme.accent,""", """  static const dark = TabbarTheme(
       selectedTabIconColor: Color(0xFF45E5E5),""")
+    # Técnico: abas Recentes/Favoritos/... (área branca) usavam a cor de texto da barra de cima,
+    # que agora é branca. Cores próprias, como no mockup: ativa azul-marinho com sublinhado ciano.
+    peer = "flutter/lib/common/widgets/peer_tab_page.dart"
+    troca(peer, """          final color = selected
+              ? MyTheme.tabbar(context).selectedTextColor
+              : MyTheme.tabbar(context).unSelectedTextColor
+            ?..withOpacity(0.5);""", """          final color = selected
+              ? (Theme.of(context).brightness == Brightness.dark
+                  ? Colors.white
+                  : const Color(0xFF10293F))
+              : const Color(0xFF8FA3B5);""")
+    troca(peer, "            bottom: BorderSide(width: 2, color: color!),",
+          "            bottom: BorderSide(width: 2, color: const Color(0xFF45E5E5)),")
     # Técnico: sem o convite "configure seu próprio servidor" (aparece porque não há API server).
     troca("flutter/lib/desktop/pages/connection_page.dart",
           "_svcIsUsingPublicServer.value),", "false),")
@@ -171,6 +184,7 @@ def main() -> None:
           '("Enter Remote ID", "ID que o cliente passou"),')
     troca(pt, '("desk_tip", "Seu computador pode ser acessado com este ID e senha."),',
           '("desk_tip", "Para receber acesso de outro técnico."),')
+    troca(pt, '("Ready", "Pronto"),', '("Ready", "Conectado ao servidor da Sismais"),')
     troca(pt, '("empty_recent_tip", "Ops, não há sessões recentes!\\nHora de planejar uma nova."),',
           '("empty_recent_tip", "Nenhum atendimento recente.\\nOs computadores que você acessar aparecem aqui."),')
 
