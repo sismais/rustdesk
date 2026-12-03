@@ -27,10 +27,12 @@ APP_NAME = "SisHelpDesk"
 
 def troca(rel: str, antigo: str, novo: str) -> None:
     p = ROOT / rel
-    txt = p.read_text(encoding="utf-8")
+    txt = p.read_bytes().decode("utf-8")
+    if "\r\n" in txt:  # checkout no Windows pode vir com CRLF
+        antigo, novo = antigo.replace("\n", "\r\n"), novo.replace("\n", "\r\n")
     if txt.count(antigo) != 1:
         sys.exit(f"ERRO: trecho esperado {txt.count(antigo)}x (esperado 1x) em {rel}: {antigo!r}")
-    p.write_text(txt.replace(antigo, novo), encoding="utf-8")
+    p.write_bytes(txt.replace(antigo, novo).encode("utf-8"))
     print(f"ok  {rel}")
 
 
@@ -52,6 +54,14 @@ def main() -> None:
           f'pub const RENDEZVOUS_SERVERS: &[&str] = &["{server}"];')
     troca(cfg, 'pub const RS_PUB_KEY: &str = "OeVuKk5nlHiXp+APNn0Y3pC1Iwpwn44JGqrQCsWqmBw=";',
           f'pub const RS_PUB_KEY: &str = "{key}";')
+
+    # 2b. Senha de uso único só muda ao fechar e abrir o app (como TeamViewer/AnyDesk).
+    #     O RustDesk gera senha nova a cada sessão encerrada, inclusive queda de conexão,
+    #     e o técnico precisa pedir a senha ao cliente de novo. A troca após 10 tentativas
+    #     erradas seguidas (check_update_temporary_password) continua valendo.
+    troca("src/server/connection.rs",
+          "        if conn.authorized {\n            password::update_temporary_password();\n        }\n",
+          "        // SisHelpDesk: não troca a senha ao encerrar a sessão.\n")
 
     # 3. Metadados do exe (Propriedades > Detalhes no Windows). Crédito ao RustDesk mantido.
     rc = "flutter/windows/runner/Runner.rc"
