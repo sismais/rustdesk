@@ -28,8 +28,13 @@ jobs:
       target_version: Windows10
 
   build-windows:
+    name: build-windows (${{ matrix.variante }})
     needs: [build-RustDeskTempTopMostWindow, generate-bridge]
     runs-on: windows-2022
+    strategy:
+      fail-fast: false
+      matrix:
+        variante: [cliente, tecnico]
     steps:
       - name: Export GitHub Actions cache environment variables
         uses: actions/github-script@d7906e4ad0b1822421a7e6a35d5ca353c962f410 # v6
@@ -54,6 +59,7 @@ jobs:
         env:
           SISMAIS_SERVER: ${{ secrets.SISMAIS_SERVER }}
           SISMAIS_KEY: ${{ secrets.SISMAIS_KEY }}
+          SISMAIS_VARIANT: ${{ matrix.variante }}
         run: |
           pip3 install pillow
           python3 sismais/personalizar.py
@@ -138,10 +144,10 @@ jobs:
           python3 ./generate.py -f ../../rustdesk/ -o . -e ../../rustdesk/rustdesk.exe
           popd
           mkdir -p ./SignOutput
-          mv ./target/release/rustdesk-portable-packer.exe ./SignOutput/SisHelpDesk-${{ env.VERSION }}-x64.exe
+          mv ./target/release/rustdesk-portable-packer.exe ./SignOutput/SisHelpDesk-${{ matrix.variante }}-${{ env.VERSION }}-x64.exe
 
       - name: Upload exe
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: SisHelpDesk-windows-x64
+          name: SisHelpDesk-${{ matrix.variante }}-windows-x64
           path: ./SignOutput/SisHelpDesk-*.exe

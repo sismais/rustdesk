@@ -30,7 +30,19 @@ Estado: **em teste desde 2026-12-03**; o produto ainda distribui o RustDesk ofic
 | Servidor e chave embutidos | `libs/hbb_common/src/config.rs` |
 | Senha de uso único só muda ao fechar e abrir o app (não a cada sessão encerrada/queda); a troca após 10 tentativas erradas continua | `src/server/connection.rs` |
 | Empresa, descrição e produto nos detalhes do exe | `flutter/windows/runner/Runner.rc`, `main.cpp` |
-| Ícones (exe, bandeja, interface) a partir de `sismais/assets/icon.ico` | `res/`, `flutter/assets/`, `flutter/windows/runner/resources/` |
+| Ícones (exe, bandeja, interface) a partir de `sismais/assets/icon.ico`; logos `logo-op1/op2` | `res/`, `flutter/assets/`, `flutter/windows/runner/resources/` |
+| Configurações embutidas por variante (as mesmas do cliente personalizado do RustDesk Pro): esconder crédito, cartões de instalação/ajuda, configurações de servidor; tema claro | `libs/hbb_common/src/config.rs` (`HARD_`, `BUILTIN_`, `*_LOCAL_SETTINGS`) |
+| Tela do cliente própria (mockup `sismais/mockups/tela-principal.html`), copiada de `sismais/flutter/` | `flutter/lib/sismais/`, gancho em `desktop_home_page.dart` |
+| Técnico: cores da marca no tema, sem "configure seu próprio servidor", textos de atendimento | `flutter/lib/common.dart`, `connection_page.dart`, `src/lang/ptbr.rs` |
+
+## Duas variantes (`SISMAIS_VARIANT`)
+
+- **cliente**: só recebe conexão (`conn-type=incoming`), sem configurações nem catálogo, tema claro
+  fixo, tela própria com ID, senha e estado. É o exe do link público: não serve para acessar
+  outras máquinas (issue #4 do Sismais-HelpDesk).
+- **tecnico**: o RustDesk completo com a identidade Sismais. Distribuição só interna.
+
+Código Dart nosso fica em `sismais/flutter/` (nunca direto em `flutter/lib`); o script copia.
 
 ## Compilar
 
@@ -41,14 +53,15 @@ gh workflow run sismais-windows.yml -R sismais/rustdesk --ref sismais
 gh run list -R sismais/rustdesk -L 3
 ```
 
-Leva ~40-60 min. Resultado: artefato `SisHelpDesk-windows-x64` (exe portátil, **sem assinatura**;
+Leva ~40-60 min e gera as duas variantes em paralelo. Resultado: artefatos
+`SisHelpDesk-cliente-windows-x64` e `SisHelpDesk-tecnico-windows-x64` (exe portátil, **sem assinatura**;
 a assinatura é feita no Sismais-HelpDesk). Não cancele um build em andamento sem combinar:
 dispare o novo em paralelo.
 
 Testar o script sem compilar (desfaça depois com `git checkout -- .` e o mesmo no submódulo):
 
 ```bash
-SISMAIS_SERVER=teste.local SISMAIS_KEY=AAAA python sismais/personalizar.py
+SISMAIS_SERVER=teste.local SISMAIS_KEY=AAAA SISMAIS_VARIANT=cliente python sismais/personalizar.py
 ```
 
 ## Trazer versão nova do RustDesk

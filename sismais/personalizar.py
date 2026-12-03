@@ -41,6 +41,10 @@ def main() -> None:
     key = os.environ.get("SISMAIS_KEY", "").strip()
     if not server or not key:
         sys.exit("ERRO: defina SISMAIS_SERVER e SISMAIS_KEY")
+    variante = os.environ.get("SISMAIS_VARIANT", "tecnico").strip()
+    if variante not in ("cliente", "tecnico"):
+        sys.exit("ERRO: SISMAIS_VARIANT deve ser 'cliente' ou 'tecnico'")
+    print(f"variante: {variante}")
 
     # 1. Nome do app: muda janela, pasta de configuração (%AppData%\SisHelpDesk) e o canal
     #    interno de comunicação. Assim não conflita com um RustDesk instalado na máquina.
@@ -63,6 +67,67 @@ def main() -> None:
           "        if conn.authorized {\n            password::update_temporary_password();\n        }\n",
           "        // SisHelpDesk: não troca a senha ao encerrar a sessão.\n")
 
+    # 2c. Configurações embutidas (as mesmas que o RustDesk Pro grava no cliente personalizado).
+    #     cliente: só recebe conexão, sem configurações, tema claro fixo.
+    #     tecnico: RustDesk completo, tema claro por padrão.
+    hard = {"disable-installation": "Y", "disable-account": "Y"}
+    builtin = {"hide-powered-by-me": "Y", "hide-help-cards": "Y", "hide-server-settings": "Y",
+               "hide-proxy-settings": "Y", "hide-websocket-settings": "Y",
+               "remove-preset-password-warning": "Y"}
+    local_padrao, local_fixo = {}, {}
+    if variante == "cliente":
+        hard.update({"conn-type": "incoming", "disable-settings": "Y", "disable-ab": "Y"})
+        local_fixo["theme"] = "light"
+    else:
+        local_padrao["theme"] = "light"
+
+    def mapa(d: dict) -> str:
+        pares = ", ".join(f'("{k}", "{v}")' for k, v in d.items())
+        return (f"RwLock::new([{pares}].iter()"
+                ".map(|(k, v)| (k.to_string(), v.to_string())).collect())")
+
+    for nome, d in (("HARD_SETTINGS", hard), ("BUILTIN_SETTINGS", builtin),
+                    ("DEFAULT_LOCAL_SETTINGS", local_padrao),
+                    ("OVERWRITE_LOCAL_SETTINGS", local_fixo)):
+        if d:
+            troca(cfg, f"pub static ref {nome}: RwLock<HashMap<String, String>> = Default::default();",
+                  f"pub static ref {nome}: RwLock<HashMap<String, String>> = {mapa(d)};")
+
+    # 2d. Interface.
+    home = "flutter/lib/desktop/pages/desktop_home_page.dart"
+    destino = ROOT / "flutter/lib/sismais"
+    destino.mkdir(exist_ok=True)
+    shutil.copyfile(Path(__file__).resolve().parent / "flutter/sismais_cliente.dart",
+                    destino / "sismais_cliente.dart")
+    print("ok  flutter/lib/sismais/sismais_cliente.dart")
+    troca(home, "import 'package:flutter_hbb/desktop/pages/connection_page.dart';\n",
+          "import 'package:flutter_hbb/desktop/pages/connection_page.dart';\n"
+          "import 'package:flutter_hbb/sismais/sismais_cliente.dart';\n")
+    # Cliente: a tela inteira é a nossa (mockup aprovado).
+    troca(home, "    final isIncomingOnly = bind.isIncomingOnly();\n    return _buildBlock(",
+          "    final isIncomingOnly = bind.isIncomingOnly();\n"
+          "    if (isIncomingOnly) return const SismaisClienteHome();\n"
+          "    return _buildBlock(")
+    # Técnico: sem o convite "configure seu próprio servidor" (aparece porque não há API server).
+    troca("flutter/lib/desktop/pages/connection_page.dart",
+          "_svcIsUsingPublicServer.value),", "false),")
+    # Cores da marca no tema (botões, destaques, foco).
+    tema = "flutter/lib/common.dart"
+    troca(tema, "static const Color accent = Color(0xFF0071FF);",
+          "static const Color accent = Color(0xFF10293F);")
+    troca(tema, "static const Color accent50 = Color(0x770071FF);",
+          "static const Color accent50 = Color(0x7710293F);")
+    troca(tema, "static const Color accent80 = Color(0xAA0071FF);",
+          "static const Color accent80 = Color(0xAA10293F);")
+    troca(tema, "static const Color button = Color(0xFF2C8CFF);",
+          "static const Color button = Color(0xFF10293F);")
+    # Textos do técnico (pt-BR).
+    pt = "src/lang/ptbr.rs"
+    troca(pt, '("Control Remote Desktop", "Controle um Computador Remoto"),',
+          '("Control Remote Desktop", "Acessar o computador do cliente"),')
+    troca(pt, '("Enter Remote ID", "Informe o ID Remoto"),',
+          '("Enter Remote ID", "ID que o cliente passou"),')
+
     # 3. Metadados do exe (Propriedades > Detalhes no Windows). Crédito ao RustDesk mantido.
     rc = "flutter/windows/runner/Runner.rc"
     troca(rc, 'VALUE "CompanyName", "Purslane Tech Pte. Ltd." "\\0"',
@@ -84,6 +149,13 @@ def main() -> None:
           'FileDescription = "SisHelpDesk - Suporte remoto Sismais"')
     troca(pc, 'LegalCopyright = "Copyright © 2026 Purslane Tech Pte. Ltd. All rights reserved."',
           'LegalCopyright = "Baseado no RustDesk (AGPL-3.0) © Purslane Tech Pte. Ltd.; personalização © Sismais"')
+
+    # Logos: op1 (letras brancas) no fundo escuro, op2 (letras escuras) no claro.
+    for origem, dest in (("logo-op1-horizontal.png", "flutter/assets/sismais_logo_op1.png"),
+                         ("logo-op1-horizontal.png", "flutter/assets/logo_dark.png"),
+                         ("logo-op2-horizontal.png", "flutter/assets/logo_light.png")):
+        shutil.copyfile(ASSETS / origem, ROOT / dest)
+        print(f"ok  {dest}")
 
     ico = ASSETS / "icon.ico"
     for dest in ("res/icon.ico", "res/tray-icon.ico", "flutter/windows/runner/resources/app_icon.ico"):
