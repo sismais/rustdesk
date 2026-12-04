@@ -1,9 +1,13 @@
 // SisHelpDesk — tela do cliente (exe "só recebe conexão").
 // Copiado para flutter/lib/sismais/ pelo sismais/personalizar.py. Mockup aprovado em
 // sismais/mockups/tela-principal.html (aba Cliente).
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hbb/common.dart';
+import 'package:flutter_hbb/models/platform_model.dart';
 import 'package:flutter_hbb/models/state_model.dart';
 import 'package:get/get.dart';
 import 'package:window_manager/window_manager.dart';
@@ -20,7 +24,7 @@ class SismaisCores {
   static const sucesso = Color(0xFF157F3C);
 }
 
-const kSismaisClienteTamanho = Size(380, 470);
+const kSismaisClienteTamanho = Size(380, 530);
 
 class SismaisClienteHome extends StatefulWidget {
   const SismaisClienteHome({super.key});
@@ -30,6 +34,8 @@ class SismaisClienteHome extends StatefulWidget {
 }
 
 class _SismaisClienteHomeState extends State<SismaisClienteHome> {
+  Timer? _timerStatus;
+
   @override
   void initState() {
     super.initState();
@@ -38,6 +44,31 @@ class _SismaisClienteHomeState extends State<SismaisClienteHome> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       windowManager.setSize(getIncomingOnlyHomeSize());
     });
+    // No upstream, quem atualiza o estado é o painel da tela principal, que esta tela
+    // substitui; sem isto o aviso fica preso em "Sem conexão".
+    _timerStatus =
+        periodic_immediate(const Duration(seconds: 1), _atualizarStatus);
+  }
+
+  @override
+  void dispose() {
+    _timerStatus?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _atualizarStatus() async {
+    final status =
+        jsonDecode(await bind.mainGetConnectStatus()) as Map<String, dynamic>;
+    switch (status['status_num']) {
+      case 0:
+        stateGlobal.svcStatus.value = SvcStatus.connecting;
+        break;
+      case 1:
+        stateGlobal.svcStatus.value = SvcStatus.ready;
+        break;
+      default:
+        stateGlobal.svcStatus.value = SvcStatus.notReady;
+    }
   }
 
   @override
@@ -86,6 +117,9 @@ class _SismaisClienteHomeState extends State<SismaisClienteHome> {
                 const SizedBox(height: 6),
                 const Text('A senha vale enquanto esta janela estiver aberta.',
                     style: TextStyle(fontSize: 12, color: SismaisCores.textoSec)),
+                const SizedBox(height: 12),
+                _BotaoCopiar(
+                    id: model.serverId, senha: model.serverPasswd),
                 const SizedBox(height: 12),
                 Obx(() => _Status(stateGlobal.svcStatus.value)),
               ],
@@ -174,25 +208,6 @@ class _Dado extends StatelessWidget {
                             ],
                           ),
                         ),
-                        SizedBox(
-                          height: 44,
-                          child: OutlinedButton(
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: SismaisCores.navy,
-                              side: const BorderSide(color: SismaisCores.borda),
-                              shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(8)),
-                            ),
-                            onPressed: valor.text.isEmpty
-                                ? null
-                                : () {
-                                    Clipboard.setData(
-                                        ClipboardData(text: valor.text));
-                                    showToast('$rotulo copiado');
-                                  },
-                            child: const Text('Copiar'),
-                          ),
-                        ),
                       ],
                     ),
                   ),
@@ -202,6 +217,65 @@ class _Dado extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _BotaoCopiar extends StatefulWidget {
+  final TextEditingController id;
+  final TextEditingController senha;
+  const _BotaoCopiar({required this.id, required this.senha});
+
+  @override
+  State<_BotaoCopiar> createState() => _BotaoCopiarState();
+}
+
+class _BotaoCopiarState extends State<_BotaoCopiar> {
+  bool _copiado = false;
+  Timer? _volta;
+
+  @override
+  void dispose() {
+    _volta?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: Listenable.merge([widget.id, widget.senha]),
+      builder: (context, _) {
+        final id = widget.id.text.replaceAll(' ', '');
+        final senha = widget.senha.text;
+        final pronto = id.isNotEmpty && senha.isNotEmpty;
+        return SizedBox(
+          width: double.infinity,
+          height: 44,
+          child: OutlinedButton(
+            style: OutlinedButton.styleFrom(
+              foregroundColor: SismaisCores.navy,
+              side: const BorderSide(color: SismaisCores.borda),
+              backgroundColor: SismaisCores.cartao,
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8)),
+            ),
+            onPressed: !pronto
+                ? null
+                : () {
+                    Clipboard.setData(
+                        ClipboardData(text: 'ID: $id
+Senha: $senha'));
+                    setState(() => _copiado = true);
+                    _volta?.cancel();
+                    _volta = Timer(const Duration(seconds: 2), () {
+                      if (mounted) setState(() => _copiado = false);
+                    });
+                  },
+            child: Text(_copiado ? 'Copiado!' : 'Copiar ID e senha',
+                style: const TextStyle(fontWeight: FontWeight.w600)),
+          ),
+        );
+      },
     );
   }
 }
