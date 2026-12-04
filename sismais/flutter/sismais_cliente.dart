@@ -263,8 +263,7 @@ class _BotaoCopiarState extends State<_BotaoCopiar> {
                 ? null
                 : () {
                     Clipboard.setData(
-                        ClipboardData(text: 'ID: $id
-Senha: $senha'));
+                        ClipboardData(text: 'ID: $id\nSenha: $senha'));
                     setState(() => _copiado = true);
                     _volta?.cancel();
                     _volta = Timer(const Duration(seconds: 2), () {
